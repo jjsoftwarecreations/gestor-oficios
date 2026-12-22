@@ -1,0 +1,31 @@
+{% macro plazo(oficio, dias) -%}
+{%- if oficio.estado not in ('ARCHIVADO', 'CANCELADO') -%}
+  {%- if dias < 0 %}hace {{ -dias }} día{{ 's' if dias != -1 }}{% elif dias == 0 %}hoy{% if oficio.hora_vencimiento %}, {{ oficio.hora_vencimiento }}{% endif %}{% elif dias == 1 %}mañana{% else %}en {{ dias }} días{% endif -%}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro sello(nivel) %}<span class="sello {{ nivel.nivel|lower }}">{{ nivel.etiqueta }}</span>{% endmacro %}
+
+{% macro campo(etiqueta, nombre, valor='', tipo='text', requerido=false, ayuda='') %}
+<label>{{ etiqueta }}{% if requerido %} <i>obligatorio</i>{% endif %}
+  <input type="{{ tipo }}" name="{{ nombre }}" value="{{ valor if valor is not none }}"{% if requerido %} required{% endif %}{{ caller() if caller }}>
+  {% if ayuda %}<small>{{ ayuda }}</small>{% endif %}
+</label>
+{% endmacro %}
+
+{% macro lista(etiqueta, nombre, opciones, elegida, vacia=none) %}
+<label>{{ etiqueta }}
+  <select name="{{ nombre }}">
+    {% if vacia is not none %}<option value="">{{ vacia }}</option>{% endif %}
+    {% for valor, texto in opciones %}<option value="{{ valor }}"{% if valor == elegida %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+  </select>
+</label>
+{% endmacro %}
+
+{% macro casilla(etiqueta, nombre, marcada) %}
+<label class="casilla"><input type="checkbox" name="{{ nombre }}" value="1"{% if marcada %} checked{% endif %}> {{ etiqueta }}</label>
+{% endmacro %}
+
+{% macro boton(texto, ruta, clase='', confirmar='') %}
+<form method="post" action="{{ ruta }}"{% if confirmar %} data-confirmar="{{ confirmar }}"{% endif %}><button class="{{ clase }}">{{ texto }}</button></form>
+{% endmacro %}

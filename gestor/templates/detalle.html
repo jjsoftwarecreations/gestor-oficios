@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_partes.html" import plazo, sello, boton %}
+{% block titulo %}{{ oficio.asunto }}{% endblock %}
+{% set cerrado = oficio.estado in ('ARCHIVADO', 'CANCELADO') %}
+{% macro hacer(texto, que, clase='claro', confirmar='') %}{{ boton(texto, url_for('gestor.accion', id_oficio=oficio.id_oficio, accion=que), clase, confirmar) }}{% endmacro %}
+
+{% block acciones %}
+{% if cerrado %}{{ hacer('Restaurar', 'restaurar', '') }}
+{% else %}
+<a class="boton{{ ' claro' if vigente }}" href="{{ url_for('gestor.decidir', id_oficio=oficio.id_oficio) }}">{{ 'Cambiar decisión' if vigente else 'Tomar decisión' }}</a>
+{{ hacer('Marcar cumplido', 'cumplir', '' if vigente else 'claro', '¿Marcar como cumplido? El oficio pasa a cerrados.') }}
+{% endif %}
+<a class="boton claro" href="{{ url_for('gestor.editar', id_oficio=oficio.id_oficio) }}">Editar</a>
+{% endblock %}
+
+{% block contenido %}
+<p class="subtitulo">{{ oficio.codigo_oficio }} {{ sello(nivel) }}
+  {% if oficio.importante %}<span class="nota">Importante</span>{% endif %}
+  {% if oficio.es_disposicion %}<span class="nota">Disposición general</span>{% endif %}
+  {% if oficio.estado == 'ARCHIVADO' %}<span class="nota">Archivado</span>{% endif %}</p>
+
+<div class="columnas">
+  <section>
+    {% if oficio.ruta_pdf and oficio.ruta_pdf.endswith('.pdf') %}
+    <iframe class="visor" src="{{ url_for('gestor.documento', id_oficio=oficio.id_oficio) }}#navpanes=0&view=FitH" title="Documento principal"></iframe>
+    {% endif %}
+    <div class="hoja">
+      <h2>Archivos</h2>
+      {% if oficio.ruta_pdf %}
+      <div class="renglon"><span>Documento principal</span><a href="{{ url_for('gestor.documento', id_oficio=oficio.id_oficio, descargar=1) }}">Descargar</a></div>
+      {% endif %}
+      {% for a in anexos %}
+      <div class="renglon"><a href="{{ url_for('gestor.documento', id_oficio=oficio.id_oficio, id_anexo=a.id_anexo) }}">{{ a.nombre_archivo }}</a><small>{{ a.tamano_kb }} KB</small></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <div class="hoja">
+      <h2>Decisión</h2>
+      {% if vigente %}
+      <dl>
+        <dt>Qué se decidió</dt><dd>{{ acciones[vigente.tipo_accion] }}{% if vigente.delegado_a %} a {{ vigente.delegado_a }}{% endif %}{% if vigente.cargo_delegado %}, {{ vigente.cargo_delegado }}{% endif %}</dd>
+        <dt>Cuándo</dt><dd>{{ vigente.fecha_decision|fecha }}</dd>
+        {% if vigente.fecha_cumplimiento_planificada %}<dt>Cumplimiento previsto</dt><dd>{{ vigente.fecha_cumplimiento_planificada|fecha }}</dd>{% endif %}
+        {% if vigente.observaciones %}<dt>Observaciones</dt><dd>{{ vigente.observaciones }}</dd>{% endif %}
+        {% if vigente.prueba_cumplimiento %}<dt>Cumplimiento</dt><dd>{{ vigente.prueba_cumplimiento }}</dd>{% endif %}
+      </dl>
+      {% else %}<p>Falta decidir si se delega, lo cumple el responsable o se cancela.</p>{% endif %}
+    </div>
+    <div class="hoja">
+      <h2>Datos</h2>
+      <dl>
+        <dt>Vence</dt><dd>{{ oficio.fecha_vencimiento|fecha }}{% if oficio.hora_vencimiento %} a las {{ oficio.hora_vencimiento }}{% endif %}{% if not cerrado %} ({{ plazo(oficio, nivel.dias) }}){% endif %}</dd>
+        <dt>Remitente</dt><dd>{{ oficio.remitente }}</dd>
+        <dt>Destinatario</dt><dd>{{ oficio.destinatario }}</dd>
+        {% if oficio.numero_oficio %}<dt>Número</dt><dd>{{ oficio.numero_oficio }}</dd>{% endif %}
+        <dt>Prioridad</dt><dd>{{ oficio.prioridad|capitalize }}</dd>
+        <dt>Fecha</dt><dd>{{ oficio.fecha_creacion|fecha }}</dd>
+        {% if oficio.descripcion %}<dt>Descripción</dt><dd>{{ oficio.descripcion }}</dd>{% endif %}
+        {% if oficio.notas_iniciales %}<dt>Notas</dt><dd>{{ oficio.notas_iniciales }}</dd>{% endif %}
+      </dl>
+      <div class="acciones">
+        {{ hacer('Quitar de importantes' if oficio.importante else 'Marcar importante', 'importante', 'texto') }}
+        {{ hacer('Quitar de disposiciones' if oficio.es_disposicion else 'Marcar como disposición', 'es_disposicion', 'texto') }}
+        {% if not cerrado %}
+        {{ hacer('Reactivar alerta' if oficio.alerta_silenciada else 'Silenciar alerta', 'silenciar', 'texto') }}
+        {{ hacer('Archivar', 'archivar', 'texto', '¿Archivar este oficio? No se borra: queda en cerrados.') }}
+        {% endif %}
+      </div>
+    </div>
+    <div class="hoja">
+      <h2>Historial</h2>
+      <ol class="historial">
+        {% for h in historial %}
+        <li>{{ h.descripcion }}{% if h.valor_anterior and h.tipo_cambio == 'EDICION' %}: «{{ h.valor_anterior }}» por «{{ h.valor_nuevo }}»{% endif %}
+          <small>{{ h.fecha_cambio|fecha }}, {{ h.quien_cambio }}{% if h.razon %}. {{ h.razon }}{% endif %}</small></li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+</div>
+{% endblock %}

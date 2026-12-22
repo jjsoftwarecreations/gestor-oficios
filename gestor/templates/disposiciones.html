@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_partes.html" import campo, lista, casilla %}
+{% block titulo %}Disposiciones{% endblock %}
+{% block contenido %}
+<p class="subtitulo">Normas e instrucciones que aplican a todos, para consultarlas por tema o por quien las emitió.</p>
+<details class="filtros"{% if filtros.values()|select|list %} open{% endif %}>
+  <summary>Filtros</summary>
+  <form>
+    {{ campo('Tema', 'texto', filtros.texto) }}
+    {{ lista('Emisor', 'remitente', pares(emisores), filtros.remitente, 'Todos') }}
+    <div class="casillas">{{ casilla('Incluir archivadas', 'incluir_archivados', filtros.incluir_archivados) }}</div>
+    <div class="acciones"><button>Aplicar</button> <a class="boton claro" href="{{ url_for('gestor.disposiciones') }}">Limpiar</a></div>
+  </form>
+</details>
+{% if oficios %}
+<table>
+  <thead><tr><th>Tema</th><th>Emisor</th><th>Dirigido a</th><th>Fecha</th><th>Vigente hasta</th></tr></thead>
+  <tbody>
+  {% for o in oficios %}
+    <tr>
+      <td><a class="asunto" href="{{ url_for('gestor.detalle', id_oficio=o.id_oficio) }}">{{ o.asunto }}</a><small>{{ o.codigo_oficio }}</small></td>
+      <td>{{ o.remitente }}</td><td>{{ o.destinatario }}</td>
+      <td class="fecha">{{ o.fecha_creacion|fecha }}</td><td class="fecha">{{ o.fecha_vencimiento|fecha }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="vacio">No hay disposiciones que mostrar. Marca un oficio como disposición general y aparecerá aquí.</p>{% endif %}
+{% endblock %}

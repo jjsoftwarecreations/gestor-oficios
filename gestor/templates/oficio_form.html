@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_partes.html" import campo, lista, casilla, boton %}
+{% set existe = oficio.id_oficio is defined %}
+{% set tipos = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt' %}
+{% block titulo %}{{ 'Editar ' ~ oficio.codigo_oficio if oficio.codigo_oficio is defined else 'Nuevo oficio' }}{% endblock %}
+
+{% block contenido %}
+<form class="hoja" method="post" enctype="multipart/form-data">
+  <div class="rejilla">
+    {{ campo('Asunto', 'asunto', oficio.asunto, requerido=true) }}
+    {{ campo('Remitente', 'remitente', oficio.remitente, requerido=true) }}
+    {{ campo('Destinatario', 'destinatario', oficio.destinatario, requerido=true) }}
+    {{ campo('Número del documento', 'numero_oficio', oficio.numero_oficio, ayuda='El código interno se asigna solo.' if not existe) }}
+    {{ lista('Prioridad', 'prioridad', [('ALTA','Alta'), ('MEDIA','Media'), ('BAJA','Baja')], oficio.prioridad) }}
+    {{ campo('Fecha del oficio', 'fecha_creacion', oficio.fecha_creacion, 'date') }}
+    {{ campo('Vence', 'fecha_vencimiento', oficio.fecha_vencimiento, 'date', requerido=true) }}
+    {{ campo('Hora límite', 'hora_vencimiento', oficio.hora_vencimiento, 'time') }}
+    <label class="ancho">Descripción<textarea name="descripcion" rows="3">{{ oficio.descripcion or '' }}</textarea></label>
+    <div class="casillas ancho">
+      {{ casilla('Importante', 'importante', oficio.importante) }}
+      {{ casilla('Es una disposición general (norma que aplica a todos)', 'es_disposicion', oficio.es_disposicion) }}
+    </div>
+  </div>
+
+  <h2>Documentos</h2>
+  <div class="rejilla">
+    <label class="ancho">{{ 'Reemplazar el documento principal' if existe else 'Documento principal' }}{% if not existe %} <i>obligatorio</i>{% endif %}
+      <input type="file" name="pdf_principal" accept="{{ tipos }}"{% if not existe %} required{% endif %}>
+      <small>PDF, Word, Excel, imagen o texto, hasta 50 MB.</small></label>
+    {% for n in (1, 2, 3) %}<label>Anexo<input type="file" name="anexo_{{ n }}" accept="{{ tipos }}"></label>{% endfor %}
+    {% if existe %}{{ campo('Motivo del cambio', 'razon', '', ayuda='Queda en el historial.') }}
+    {% else %}<label class="ancho">Notas<textarea name="notas_iniciales" rows="2">{{ oficio.notas_iniciales or '' }}</textarea></label>{% endif %}
+  </div>
+  <div class="acciones">
+    <button>{{ 'Guardar cambios' if existe else 'Guardar oficio' }}</button>
+    <a class="boton claro" href="{{ url_for('gestor.detalle', id_oficio=oficio.id_oficio) if existe else url_for('gestor.panel') }}">Cancelar</a>
+  </div>
+</form>
+
+{% if anexos %}
+<section class="hoja">
+  <h2>Anexos guardados</h2>
+  {% for a in anexos %}
+  <div class="renglon"><span>{{ a.nombre_archivo }}<small>{{ a.tamano_kb }} KB</small></span>
+    {{ boton('Eliminar', url_for('gestor.eliminar_anexo', id_oficio=a.id_oficio, id_anexo=a.id_anexo), 'texto peligro', '¿Eliminar este anexo? El archivo se borra del disco.') }}</div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

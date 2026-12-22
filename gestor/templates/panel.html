@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_partes.html" import plazo, sello, campo, lista, casilla %}
+{% block titulo %}Oficios{% endblock %}
+{% block acciones %}
+<form class="buscador" action="{{ url_for('gestor.panel') }}" role="search">
+  <input type="search" name="texto" value="{{ filtros.texto }}" placeholder="Asunto, remitente o código" aria-label="Buscar oficios">
+</form>
+<a class="boton" href="{{ url_for('gestor.nuevo') }}">Nuevo oficio</a>
+{% endblock %}
+
+{% block contenido %}
+{% if resumen.AVISO_VENCIDO or resumen.AVISO_CRITICO or tareas_urgentes %}
+<p class="aviso malo">
+  {% if resumen.AVISO_VENCIDO %}<b>{{ resumen.AVISO_VENCIDO }} sin decidir y ya vencido{{ 's' if resumen.AVISO_VENCIDO > 1 }}.</b>{% endif %}
+  {% if resumen.AVISO_CRITICO %}{{ resumen.AVISO_CRITICO }} vence{{ 'n' if resumen.AVISO_CRITICO > 1 }} en 3 días o menos.{% endif %}
+  {% if tareas_urgentes %}<a href="{{ url_for('gestor.tareas') }}">{{ tareas_urgentes }} tarea{{ 's' if tareas_urgentes > 1 }} por cumplir</a>{% endif %}
+</p>
+{% endif %}
+
+<nav class="resumen" aria-label="Oficios por situación">
+  {% for clave, texto, enlace in [
+    ('VENCIDO', 'Vencidos', url_for('gestor.panel', nivel='VENCIDO')),
+    ('CRITICO', 'En 3 días o menos', url_for('gestor.panel', nivel='CRITICO')),
+    ('PROXIMO', 'En 7 días o menos', url_for('gestor.panel', nivel='PROXIMO')),
+    ('OK', 'Con tiempo', url_for('gestor.panel', nivel='OK')),
+    ('GESTIONADO', 'Gestionados', url_for('gestor.panel', nivel='GESTIONADO')),
+    ('IMPORTANTE', 'Importantes', url_for('gestor.panel', importante=1)),
+    ('CERRADO', 'Cerrados', url_for('gestor.panel', estado='CERRADO'))] %}
+  <a class="{{ clave|lower if resumen[clave] else 'cero' }}" href="{{ enlace }}"{% if clave in (nivel, filtros.estado) or (clave == 'IMPORTANTE' and filtros.importante) %} aria-current="true"{% endif %}><b>{{ resumen[clave] }}</b>{{ texto }}</a>
+  {% endfor %}
+</nav>
+
+<details class="filtros"{% if filtros.values()|select|list %} open{% endif %}>
+  <summary>Filtros</summary>
+  <form>
+    {{ campo('Texto', 'texto', filtros.texto) }}
+    {{ lista('Estado', 'estado', [('PENDIENTE','Pendiente'), ('PROCESADO','Con decisión'), ('CERRADO','Cerrado')], filtros.estado, 'Todos') }}
+    {{ lista('Prioridad', 'prioridad', [('ALTA','Alta'), ('MEDIA','Media'), ('BAJA','Baja')], filtros.prioridad, 'Todas') }}
+    {{ lista('Remitente', 'remitente', pares(remitentes), filtros.remitente, 'Todos') }}
+    {{ lista('Decisión', 'tipo_accion', [('SIN_DECISION','Sin decisión'), ('DELEGO','Delegado'), ('CUMPLIRA','Lo cumple el responsable')], filtros.tipo_accion, 'Todas') }}
+    {{ campo('Vence desde', 'desde', filtros.desde, 'date') }}
+    {{ campo('Vence hasta', 'hasta', filtros.hasta, 'date') }}
+    <div class="casillas">
+      {{ casilla('Solo importantes', 'importante', filtros.importante) }}
+      {{ casilla('Solo disposiciones', 'es_disposicion', filtros.es_disposicion) }}
+      {{ casilla('Incluir cerrados', 'incluir_archivados', filtros.incluir_archivados) }}
+    </div>
+    <div class="acciones"><button>Aplicar</button> <a class="boton claro" href="{{ url_for('gestor.panel') }}">Limpiar</a></div>
+  </form>
+</details>
+
+{% if oficios %}
+<table>
+  <thead><tr><th><span class="oculto">Importante</span></th><th>Oficio</th><th>Vence</th><th>Urgencia</th><th>Decisión</th></tr></thead>
+  <tbody>
+  {% for o, n in oficios %}
+    <tr>
+      <td class="estrella"><form method="post" action="{{ url_for('gestor.accion', id_oficio=o.id_oficio, accion='importante') }}">
+        <button aria-pressed="{{ 'true' if o.importante else 'false' }}" aria-label="Importante: {{ o.codigo_oficio }}" title="{{ 'Quitar de importantes' if o.importante else 'Marcar como importante' }}">{{ '★' if o.importante else '☆' }}</button></form></td>
+      <td><a class="asunto" href="{{ url_for('gestor.detalle', id_oficio=o.id_oficio) }}">{{ o.asunto }}</a>
+        <small>{{ o.codigo_oficio }} de {{ o.remitente }}{% if o.es_disposicion %} <span class="nota">Disposición</span>{% endif %}</small></td>
+      <td class="fecha">{{ o.fecha_vencimiento|fecha }}<small>{{ plazo(o, n.dias) }}</small></td>
+      <td>{{ sello(n) }}{% if o.alerta_silenciada and n.nivel in ('VENCIDO', 'CRITICO') %}<small>silenciado</small>{% endif %}</td>
+      <td>{% if o.accion_vigente == 'DELEGO' %}{{ o.accion_delegado_a }}<small>delegado</small>{% else %}{{ acciones[o.accion_vigente] }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% elif resumen.total() %}
+<p class="vacio">Ningún oficio coincide con esos filtros. <a href="{{ url_for('gestor.panel') }}">Ver todos</a></p>
+{% else %}
+<p class="vacio">Todavía no hay oficios. <a href="{{ url_for('gestor.nuevo') }}">Registra el primero</a></p>
+{% endif %}
+{% endblock %}

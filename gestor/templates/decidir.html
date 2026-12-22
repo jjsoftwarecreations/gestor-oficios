@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_partes.html" import campo %}
+{% block titulo %}Decidir: {{ oficio.asunto }}{% endblock %}
+{% set elegida = d.tipo_accion or (vigente.tipo_accion if vigente else '') %}
+
+{% block contenido %}
+{% if vigente %}<p class="subtitulo">Decisión actual: {{ acciones[vigente.tipo_accion]|lower }}{% if vigente.delegado_a %} a {{ vigente.delegado_a }}{% endif %}. Si la cambias, la anterior queda en el historial.</p>{% endif %}
+<form class="hoja" method="post">
+  <fieldset class="opciones" data-opciones>
+    <legend>¿Qué se hará con este oficio?</legend>
+    {% for valor, nombre, detalle in [('DELEGO', 'Delegar', 'Lo atiende otra persona'), ('CUMPLIRA', 'Cumplirlo yo', 'Lo atiende el responsable'), ('CANCELADO', 'Cancelar', 'No procede o quedó anulado')] %}
+    <label><input type="radio" name="tipo_accion" value="{{ valor }}" required{% if elegida == valor %} checked{% endif %}><span><b>{{ nombre }}</b>{{ detalle }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <div class="rejilla" data-solo="DELEGO">
+    {{ campo('Persona', 'delegado_a', d.delegado_a or (vigente.delegado_a if vigente)) }}
+    {{ campo('Cargo', 'cargo_delegado', d.cargo_delegado or (vigente.cargo_delegado if vigente)) }}
+    {{ campo('Fecha de la delegación', 'fecha_delegacion', d.fecha_delegacion, 'date') }}
+  </div>
+  <div class="rejilla" data-solo="DELEGO CUMPLIRA">
+    {{ campo('Cumplimiento previsto', 'fecha_cumplimiento_planificada', d.fecha_cumplimiento_planificada, 'date') }}
+  </div>
+  <label>Observaciones<textarea name="observaciones" rows="3">{{ d.observaciones or '' }}</textarea></label>
+  <div class="acciones"><button>Guardar decisión</button> <a class="boton claro" href="{{ url_for('gestor.detalle', id_oficio=oficio.id_oficio) }}">Volver</a></div>
+</form>
+{% endblock %}

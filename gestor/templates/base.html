@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es" data-tema="{{ tema }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · Gestor de Oficios</title>
+  <link rel="icon" href="{{ url_for('static', filename='icono.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+{% macro enlace(vista, texto) %}<a href="{{ url_for('gestor.' ~ vista) }}"{% if request.endpoint == 'gestor.' ~ vista %} aria-current="page"{% endif %}>{{ texto }}</a>{% endmacro %}
+<aside>
+  <p class="marca">Gestor de Oficios</p>
+  <nav>
+    {{ enlace('panel', 'Oficios') }}
+    {{ enlace('decisiones', 'Decisiones') }}
+    {{ enlace('disposiciones', 'Disposiciones') }}
+    {{ enlace('personas', 'Personas') }}
+    {{ enlace('tareas', 'Tareas que se repiten') }}
+    {{ enlace('reporte', 'Reportes') }}
+  </nav>
+  <form class="temas" method="post" action="{{ url_for('gestor.tema') }}">
+    {% for clave, nombre in temas.items() %}<button name="tema" value="{{ clave }}"{% if tema == clave %} aria-pressed="true"{% endif %}>{{ nombre }}</button>{% endfor %}
+  </form>
+  <p class="responsable">{{ responsable }}</p>
+</aside>
+<main>
+  <header>
+    <h1>{{ self.titulo() }}</h1>
+    <div class="acciones">{% block acciones %}{% endblock %}</div>
+  </header>
+  {% for tipo, texto in get_flashed_messages(with_categories=true) %}
+  <p class="aviso {{ 'malo' if tipo == 'error' else 'bueno' }}" role="status">{{ texto }}</p>
+  {% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+</body>
+</html>

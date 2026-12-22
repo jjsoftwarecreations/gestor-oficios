@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_partes.html" import boton %}
+{% block titulo %}Tareas que se repiten{% endblock %}
+{% block acciones %}<a class="boton" href="{{ url_for('gestor.tarea') }}">Nueva tarea</a>{% endblock %}
+
+{% macro tabla(lista, columna) %}
+<table>
+  <thead><tr><th>{{ columna }}</th><th>Actividad</th><th>Encargado</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for t, e in lista %}
+    <tr>
+      <td>{{ t.dia_semana|capitalize if t.dia_semana else t.dia_mes }}<small>{{ t.hora_maxima or '' }}</small></td>
+      <td><a class="asunto" href="{{ url_for('gestor.tarea', id_tarea=t.id_procedimiento) }}">{{ t.actividad }}</a><small>{{ t.referencia or '' }}</small></td>
+      <td>{{ t.encargado or '' }}<small>{% if t.encargado_alterno %}o {{ t.encargado_alterno }}{% endif %}</small></td>
+      <td><span class="sello {{ e.nivel|lower }}">{{ e.etiqueta }}</span></td>
+      <td class="acciones">{% if e.nivel == 'CUMPLIDO' %}{{ boton('Deshacer', url_for('gestor.accion_tarea', id_tarea=t.id_procedimiento, accion='deshacer'), 'texto') }}{% else %}{{ boton('Cumplida', url_for('gestor.accion_tarea', id_tarea=t.id_procedimiento, accion='cumplir'), 'claro') }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% block contenido %}
+{% if semanales or mensuales %}
+<div class="resumen" role="group" aria-label="Tareas por situación">
+  {% for nivel, nombre in [('VENCIDO', 'Sin cumplir'), ('HOY', 'Vencen hoy'), ('PROXIMO', 'En 2 días o menos'), ('PENDIENTE', 'Más adelante'), ('CUMPLIDO', 'Cumplidas')] %}
+  <span class="{{ nivel|lower if cuenta[nivel] else 'cero' }}"><b>{{ cuenta[nivel] }}</b>{{ nombre }}</span>
+  {% endfor %}
+</div>
+{% if semanales %}<h2>Esta semana</h2>{{ tabla(semanales, 'Día') }}{% endif %}
+{% if mensuales %}<h2>Este mes</h2>{{ tabla(mensuales, 'Día') }}{% endif %}
+{% else %}<p class="vacio">Todavía no hay tareas. Crea la primera o cárgalas desde un Excel.</p>{% endif %}
+
+<form class="hoja fila" method="post" action="{{ url_for('gestor.importar_tareas') }}" enctype="multipart/form-data">
+  <label>Cargar tareas desde Excel<input type="file" name="excel" accept=".xlsx" required>
+    <small>Una hoja SEMANALES o MENSUALES con las columnas Día, Actividad, Hora y Encargado.</small></label>
+  <button class="claro">Cargar</button>
+</form>
+{% endblock %}

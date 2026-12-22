@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_partes.html" import campo, lista, casilla %}
+{% block titulo %}Decisiones{% endblock %}
+{% block contenido %}
+<details class="filtros"{% if filtros.values()|select|list %} open{% endif %}>
+  <summary>Filtros</summary>
+  <form>
+    {{ campo('Texto', 'texto', filtros.texto) }}
+    {{ lista('Decisión', 'tipo_accion', [('DELEGO','Delegado'), ('CUMPLIRA','Lo cumple el responsable'), ('CANCELADO','Cancelado')], filtros.tipo_accion, 'Todas') }}
+    {{ lista('Persona', 'delegado_a', pares(personas), filtros.delegado_a, 'Todas') }}
+    {{ campo('Decidido desde', 'desde', filtros.desde, 'date') }}
+    {{ campo('Decidido hasta', 'hasta', filtros.hasta, 'date') }}
+    <div class="casillas">{{ casilla('Incluir cumplidos y archivados', 'incluir_archivados', filtros.incluir_archivados) }}</div>
+    <div class="acciones"><button>Aplicar</button> <a class="boton claro" href="{{ url_for('gestor.decisiones') }}">Limpiar</a></div>
+  </form>
+</details>
+{% if decisiones %}
+<table>
+  <thead><tr><th>Oficio</th><th>Decisión</th><th>Persona</th><th>Fecha</th><th>Cumplimiento</th></tr></thead>
+  <tbody>
+  {% for d in decisiones %}
+    <tr>
+      <td><a class="asunto" href="{{ url_for('gestor.detalle', id_oficio=d.id_oficio) }}">{{ d.asunto }}</a><small>{{ d.codigo_oficio }}</small></td>
+      <td>{{ acciones[d.tipo_accion] }}</td>
+      <td>{{ d.delegado_a or d.quien_tomo_decision }}<small>{{ d.cargo_delegado or '' }}</small></td>
+      <td class="fecha">{{ d.fecha_decision|fecha }}</td>
+      <td>{% if d.prueba_cumplimiento %}<span class="sello gestionado">Cumplido</span>{% elif d.tipo_accion == 'CANCELADO' %}No aplica{% else %}Pendiente{% if d.fecha_cumplimiento_planificada %}<small>previsto {{ d.fecha_cumplimiento_planificada|fecha }}</small>{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="vacio">No hay decisiones que mostrar.</p>{% endif %}
+{% endblock %}

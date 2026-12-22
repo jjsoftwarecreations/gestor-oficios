@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_partes.html" import campo, lista, boton %}
+{% block titulo %}{{ 'Editar tarea' if id_tarea else 'Nueva tarea' }}{% endblock %}
+{% block contenido %}
+<form class="hoja" method="post">
+  <div class="rejilla">
+    <label class="ancho">Actividad <i>obligatorio</i><input name="actividad" value="{{ tarea.actividad or '' }}" placeholder="Enviar el resumen de ventas" required></label>
+    <div data-opciones>{{ lista('Se repite', 'tipo', [('SEMANAL','Cada semana'), ('MENSUAL','Cada mes')], tarea.tipo) }}</div>
+    <div data-solo="SEMANAL"><label>Día de la semana<select name="dia_semana">{% for d in dias %}<option value="{{ d }}"{% if tarea.dia_semana == d %} selected{% endif %}>{{ d|capitalize }}</option>{% endfor %}</select></label></div>
+    <div data-solo="MENSUAL"><label>Día del mes<input type="number" name="dia_mes" min="1" max="31" value="{{ tarea.dia_mes or '' }}"><small>Si el mes es más corto, vence el último día.</small></label></div>
+    {{ campo('Hora límite', 'hora_maxima', tarea.hora_maxima, 'time') }}
+    {{ campo('Encargado', 'encargado', tarea.encargado) }}
+    {{ campo('Encargado alterno', 'encargado_alterno', tarea.encargado_alterno) }}
+    {{ campo('Plazo interno', 'plazo_revision', tarea.plazo_revision) }}
+    {{ campo('Referencia', 'referencia', tarea.referencia) }}
+    {{ campo('Medio de envío', 'medio', tarea.medio) }}
+  </div>
+  <div class="acciones"><button>Guardar tarea</button> <a class="boton claro" href="{{ url_for('gestor.tareas') }}">Cancelar</a></div>
+</form>
+{% if id_tarea %}{{ boton('Desactivar esta tarea', url_for('gestor.accion_tarea', id_tarea=id_tarea, accion='desactivar'), 'texto peligro', '¿Desactivar esta tarea? Dejará de aparecer y de avisar.') }}{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Reportes{% endblock %}
+{% block contenido %}
+<section class="hoja">
+  {% for tipo, nombre, detalle in [
+    ('oficios', 'Oficios', 'Todos los oficios con su estado, urgencia y decisión'),
+    ('decisiones', 'Decisiones', 'Cada decisión tomada, incluidas las que se cambiaron después'),
+    ('disposiciones', 'Disposiciones', 'Normas generales por emisor y tema')] %}
+  <div class="renglon"><span><b>{{ nombre }}</b><small>{{ detalle }}</small></span><a class="boton claro" href="{{ url_for('gestor.reporte', tipo=tipo) }}">Descargar Excel</a></div>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Personas{% endblock %}
+{% block contenido %}
+<div class="columnas iguales">
+  <section class="hoja">
+    <h2>Trabajo delegado</h2>
+    {% if delegados %}
+    <table>
+      <thead><tr><th>Persona</th><th class="numero">Asignados</th><th class="numero">Sin cumplir</th></tr></thead>
+      <tbody>{% for p in delegados %}
+        <tr><td><a class="asunto" href="{{ url_for('gestor.decisiones', delegado_a=p.delegado_a) }}">{{ p.delegado_a }}</a><small>{{ p.cargo or '' }}</small></td>
+          <td class="numero">{{ p.total }}</td><td class="numero">{{ p.pendientes }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}<p>Todavía no se ha delegado ningún oficio.</p>{% endif %}
+  </section>
+  <section class="hoja">
+    <h2>Oficios por destinatario</h2>
+    {% if destinatarios %}
+    <table>
+      <thead><tr><th>Destinatario</th><th class="numero">Oficios</th><th class="numero">Importantes</th></tr></thead>
+      <tbody>{% for r in destinatarios %}
+        <tr><td><a class="asunto" href="{{ url_for('gestor.panel', texto=r.destinatario) }}">{{ r.destinatario }}</a></td>
+          <td class="numero">{{ r.total }}</td><td class="numero">{{ r.importantes }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}<p>Todavía no hay oficios.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
