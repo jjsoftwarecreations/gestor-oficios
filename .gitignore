@@ -1,0 +1,15 @@
+# Datos del usuario: nunca se publican
+oficios.db*
+config.json
+Datos/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Ejecutable
+build/
+dist/
+*.spec
